@@ -1,13 +1,14 @@
 const preset = require('@react-native/jest-preset/jest-preset');
 
-// Keep the React Native preset's layout support and transform these libraries too.
 const additionalPackages = [
   '@react-navigation/',
   '@react-native-async-storage/',
+  '@react-native-firebase/',
   'react-native-screens/',
   'react-native-safe-area-context/',
   'react-native-gesture-handler/',
   'react-native-reanimated/',
+  'react-native-dotenv/',
 ];
 
 module.exports = {
@@ -16,4 +17,8 @@ module.exports = {
   transformIgnorePatterns: preset.transformIgnorePatterns.map(pattern =>
     pattern.replace('node_modules/(?!', `node_modules/(?!${additionalPackages.join('|')}|`),
   ),
+  moduleNameMapper: {
+    // Handle process.env from react-native-dotenv in tests
+    '^process$': '<rootDir>/__mocks__/process.js',
+  },
 };

@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}
+{% block title %}Alerts — AI Surveillance{% endblock %}
+
+{% block extra_head %}
+<style>
+  .event-row { display:flex; align-items:center; gap:14px; padding:16px 20px; background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:10px; cursor:pointer; transition:border-color .15s; text-decoration:none; color:inherit; }
+  .event-row:hover { border-color:var(--primary); }
+  .event-type { font-size:15px; font-weight:600; flex:1; }
+  .event-camera { font-size:13px; color:var(--muted); flex:1; }
+  .event-time { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .page-header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:24px; }
+  .page-header h1 { font-size:22px; font-weight:700; }
+  .pager { display:flex; gap:8px; justify-content:center; margin-top:24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Alerts</h1>
+  <span class="text-muted">{{ page_obj.paginator.count }} total</span>
+</div>
+
+{% if events_ctx %}
+  {% for item in events_ctx %}
+  {% with event=item.event %}
+  <a href="{% url 'web_event_detail' event.event_id %}" class="event-row">
+    <div class="event-type">{{ event.get_type_display }}</div>
+    <div class="event-camera">{{ event.camera.name }}{% if event.branch %} · {{ event.branch.name }}{% endif %}</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      {% if event.status == "false_alarm" %}<span class="badge badge-false">False alarm</span>{% endif %}
+      <span class="event-time">{{ item.occurred_local|date:"M d, H:i" }}</span>
+    </div>
+  </a>
+  {% endwith %}
+  {% endfor %}
+
+  <div class="pager">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-sm" style="background:var(--card);border-color:var(--border);color:var(--text);">← Prev</a>
+    {% endif %}
+    <span class="text-muted" style="line-height:30px;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}" class="btn btn-sm" style="background:var(--card);border-color:var(--border);color:var(--text);">Next →</a>
+    {% endif %}
+  </div>
+{% else %}
+  <div style="text-align:center;padding:60px 0;color:var(--muted);">No alerts yet.</div>
+{% endif %}
+{% endblock %}

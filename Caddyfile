@@ -1,0 +1,13 @@
+# Replace yourdomain.com with your real domain.
+yourdomain.com {
+    handle_path /static/* {
+        root * backend/staticfiles
+        file_server
+    }
+
+    handle {
+        reverse_proxy localhost:8000 {
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}
