@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ScrollView, ActivityIndicator, Switch, Alert,
+  ScrollView, Switch, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getDevices, setToken } from '../api';
+import { logout, USE_MOCK, API_BASE_URL } from '../api';
 import { C } from '../theme';
 
 function Row({ label, value, onPress, right }) {
@@ -27,31 +27,19 @@ function Section({ title, children }) {
 }
 
 export default function SettingsScreen({ route, navigation }) {
-  const { user, onLogout } = route.params || {};
+  const { user } = route.params || {};
 
-  const [devices,       setDevices]       = useState([]);
-  const [loadingDevices,setLoadingDevices] = useState(true);
   const [notifications, setNotifications] = useState(true);
-  const [mockMode,      setMockMode]      = useState(true); // read-only display
-
-  useEffect(() => {
-    getDevices()
-      .then(setDevices)
-      .catch(e => console.warn('devices:', e.message))
-      .finally(() => setLoadingDevices(false));
-  }, []);
 
   function handleLogout() {
     Alert.alert('Sign out', 'Are you sure?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign out', style: 'destructive',
-        onPress: () => { setToken(null); onLogout?.(); },
+        onPress: async () => { try { await logout(); } catch (error) { Alert.alert('Error', error.message); } },
       },
     ]);
   }
-
-  const statusColor = st => ({ online: C.success, offline: C.muted, error: C.danger }[st] || C.muted);
 
   return (
     <SafeAreaView style={s.root}>
@@ -62,7 +50,7 @@ export default function SettingsScreen({ route, navigation }) {
           <Text style={s.backLabel}>Alerts</Text>
         </TouchableOpacity>
         <Text style={s.headerTitle}>Settings</Text>
-        <View style={{ width: 70 }} />
+        <View style={s.headerSpacer} />
       </View>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
@@ -76,19 +64,8 @@ export default function SettingsScreen({ route, navigation }) {
 
         {/* API */}
         <Section title="API">
-          <Row
-            label="Mode"
-            value={mockMode ? 'Mock (offline)' : 'Live Django API'}
-            right={
-              <Switch
-                value={mockMode}
-                onValueChange={setMockMode}
-                trackColor={{ false: C.border, true: C.primary }}
-                thumbColor="#fff"
-              />
-            }
-          />
-          <Row label="Base URL" value="http://10.0.2.2:8000" />
+          <Row label="Mode" value={USE_MOCK ? 'Mock (offline)' : 'Live Django API'} />
+          <Row label="Base URL" value={API_BASE_URL || 'Not configured'} />
         </Section>
 
         {/* Notifications */}
@@ -104,28 +81,6 @@ export default function SettingsScreen({ route, navigation }) {
               />
             }
           />
-        </Section>
-
-        {/* Devices */}
-        <Section title={`Devices (${devices.length})`}>
-          {loadingDevices ? (
-            <ActivityIndicator color={C.primary} style={{ padding: 16 }} />
-          ) : devices.length === 0 ? (
-            <Text style={s.emptyText}>No devices</Text>
-          ) : (
-            devices.map((d, i) => (
-              <View key={d.id} style={[s.row, i === devices.length - 1 && { borderBottomWidth: 0 }]}>
-                <View style={[s.dot, { backgroundColor: statusColor(d.status) }]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.rowLabel}>{d.name}</Text>
-                  <Text style={s.rowSub}>{d.location}</Text>
-                </View>
-                <Text style={[s.rowValue, { color: statusColor(d.status) }]}>
-                  {d.status}
-                </Text>
-              </View>
-            ))
-          )}
         </Section>
 
         {/* Sign out */}
@@ -146,6 +101,7 @@ const s = StyleSheet.create({
   backIcon:     { fontSize: 28, color: C.primary, lineHeight: 32 },
   backLabel:    { fontSize: 16, color: C.primary },
   headerTitle:  { fontSize: 18, fontWeight: '600', color: C.text },
+  headerSpacer: { width: 70 },
   scroll:       { padding: 16, paddingBottom: 48 },
   section:      { marginBottom: 24 },
   sectionTitle: { fontSize: 12, fontWeight: '700', color: C.muted, letterSpacing: 0.8, marginBottom: 8, paddingHorizontal: 4 },

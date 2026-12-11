@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
 import { getEvent, markFalseAlarm, undoFalseAlarm } from '../api';
-import { C, SEVERITY, EVENT_LABEL, timeAgo } from '../theme';
+import { C, EVENT_LABEL } from '../theme';
 
 export default function AlertDetailScreen({ route, navigation }) {
   const { eventId } = route.params;
@@ -30,18 +30,18 @@ export default function AlertDetailScreen({ route, navigation }) {
         setLoading(false);
       }
     })();
-  }, [eventId]);
+  }, [eventId, navigation]);
 
   async function handleFalseAlarm() {
     if (!event) return;
     setMarking(true);
     try {
-      if (event.is_false_alarm) {
+      if (event.status === 'false_alarm') {
         const updated = await undoFalseAlarm(event.id);
-        setEvent(prev => ({ ...prev, is_false_alarm: updated.is_false_alarm }));
+        setEvent(updated);
       } else {
         const updated = await markFalseAlarm(event.id);
-        setEvent(prev => ({ ...prev, is_false_alarm: updated.is_false_alarm }));
+        setEvent(updated);
       }
     } catch (e) {
       Alert.alert('Error', e.message);
@@ -60,7 +60,6 @@ export default function AlertDetailScreen({ route, navigation }) {
 
   if (!event) return null;
 
-  const sev = SEVERITY[event.severity] || SEVERITY.low;
 
   return (
     <SafeAreaView style={s.root}>
@@ -76,7 +75,7 @@ export default function AlertDetailScreen({ route, navigation }) {
 
         {/* Clip player */}
         <View style={s.playerBox}>
-          {!videoError ? (
+          {!videoError && event.clip_url ? (
             <>
               <Video
                 ref={videoRef}
@@ -112,10 +111,7 @@ export default function AlertDetailScreen({ route, navigation }) {
 
         {/* Meta */}
         <View style={s.meta}>
-          <View style={[s.sevBadge, { backgroundColor: sev.bg }]}>
-            <Text style={[s.sevText, { color: sev.color }]}>{sev.label}</Text>
-          </View>
-          {event.is_false_alarm && (
+          {event.status === 'false_alarm' && (
             <View style={s.falsePill}>
               <Text style={s.falseText}>Marked as false alarm</Text>
             </View>
@@ -123,21 +119,14 @@ export default function AlertDetailScreen({ route, navigation }) {
         </View>
 
         <Text style={s.eventType}>{EVENT_LABEL[event.type] || event.type}</Text>
-        <Text style={s.deviceName}>{event.device_name}</Text>
-        <Text style={s.timestamp}>{new Date(event.timestamp).toLocaleString()}</Text>
-
-        {event.notes ? (
-          <View style={s.notesBox}>
-            <Text style={s.notesLabel}>Notes</Text>
-            <Text style={s.notesText}>{event.notes}</Text>
-          </View>
-        ) : null}
+        <Text style={s.deviceName}>{event.camera_name}</Text>
+        <Text style={s.timestamp}>{new Date(event.occurred_at).toLocaleString()}</Text>
 
         {/* False alarm toggle */}
         <TouchableOpacity
           style={[
             s.actionBtn,
-            event.is_false_alarm ? s.undoBtn : s.falseAlarmBtn,
+            event.status === 'false_alarm' ? s.undoBtn : s.falseAlarmBtn,
             marking && s.btnDisabled,
           ]}
           onPress={handleFalseAlarm}
@@ -147,9 +136,9 @@ export default function AlertDetailScreen({ route, navigation }) {
             <ActivityIndicator color="#fff" />
           ) : (
             <>
-              <Text style={s.actionIcon}>{event.is_false_alarm ? '↩' : '⚑'}</Text>
+              <Text style={s.actionIcon}>{event.status === 'false_alarm' ? '↩' : '⚑'}</Text>
               <Text style={s.actionText}>
-                {event.is_false_alarm ? 'Undo false alarm' : 'Mark as false alarm'}
+                {event.status === 'false_alarm' ? 'Undo false alarm' : 'Mark as false alarm'}
               </Text>
             </>
           )}

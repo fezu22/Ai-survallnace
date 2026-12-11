@@ -15,20 +15,11 @@ export const C = {
   faint:     '#3a3a46',
 };
 
-export const SEVERITY = {
-  critical: { color: '#ef4444', bg: '#ef444420', label: 'CRITICAL' },
-  high:     { color: '#f97316', bg: '#f9731620', label: 'HIGH'     },
-  medium:   { color: '#f59e0b', bg: '#f59e0b20', label: 'MEDIUM'   },
-  low:      { color: '#22c55e', bg: '#22c55e20', label: 'LOW'      },
-};
-
 export const EVENT_LABEL = {
-  person_detected:  'Person Detected',
-  vehicle_detected: 'Vehicle Detected',
-  motion_detected:  'Motion Detected',
-  intrusion:        'Intrusion',
-  tampering:        'Tampering',
-  offline:          'Camera Offline',
+  after_hours_motion: 'After-hours motion',
+  crowding: 'Crowding',
+  running: 'Running',
+  camera_offline: 'Camera offline',
 };
 
 export function timeAgo(iso) {

@@ -5,12 +5,12 @@ import {
   Platform, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { login, setToken } from '../api';
+import { login, getMe, logout, USE_MOCK } from '../api';
 import { C } from '../theme';
 
 export default function LoginScreen({ onLogin }) {
-  const [email,    setEmail]    = useState('admin@example.com');
-  const [password, setPassword] = useState('password');
+  const [email,    setEmail]    = useState(USE_MOCK ? 'admin@example.com' : '');
+  const [password, setPassword] = useState(USE_MOCK ? 'password' : '');
   const [loading,  setLoading]  = useState(false);
 
   async function handleLogin() {
@@ -20,9 +20,9 @@ export default function LoginScreen({ onLogin }) {
     }
     setLoading(true);
     try {
-      const { token, user } = await login(email.trim(), password);
-      setToken(token);
-      onLogin(user);
+      await login(email.trim(), password);
+      try { onLogin(await getMe()); }
+      catch (error) { await logout(); throw error; }
     } catch (e) {
       Alert.alert('Login failed', e.message);
     } finally {
@@ -58,7 +58,7 @@ export default function LoginScreen({ onLogin }) {
             placeholder="you@example.com"
           />
 
-          <Text style={[s.label, { marginTop: 16 }]}>Password</Text>
+          <Text style={[s.label, s.passwordLabel]}>Password</Text>
           <TextInput
             style={s.input}
             value={password}
@@ -79,7 +79,7 @@ export default function LoginScreen({ onLogin }) {
           </TouchableOpacity>
         </View>
 
-        <Text style={s.hint}>Mock credentials pre-filled above</Text>
+        {USE_MOCK && <Text style={s.hint}>Mock credentials pre-filled above</Text>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -95,6 +95,7 @@ const s = StyleSheet.create({
   subtitle:   { fontSize: 14, color: C.muted, marginTop: 6 },
   form:       { backgroundColor: C.card, borderRadius: 16, padding: 24, borderWidth: 1, borderColor: C.border },
   label:      { fontSize: 13, color: C.muted, marginBottom: 8, fontWeight: '500' },
+  passwordLabel: { marginTop: 16 },
   input:      { backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: C.text },
   btn:        { marginTop: 24, backgroundColor: C.primary, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
   btnDisabled:{ opacity: 0.6 },

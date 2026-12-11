@@ -1,120 +1,90 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, FlatList, TouchableOpacity,
-  StyleSheet, ActivityIndicator, RefreshControl,
-} from 'react-native';
+import React, { useState, useCallback, useRef } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getEvents } from '../api';
-import { C, SEVERITY, EVENT_LABEL, timeAgo } from '../theme';
-
-function Badge({ severity }) {
-  const s = SEVERITY[severity] || SEVERITY.low;
-  return (
-    <View style={[badge.wrap, { backgroundColor: s.bg }]}>
-      <Text style={[badge.text, { color: s.color }]}>{s.label}</Text>
-    </View>
-  );
-}
-const badge = StyleSheet.create({
-  wrap: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  text: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
-});
+import { C, EVENT_LABEL, timeAgo } from '../theme';
 
 function EventCard({ event, onPress }) {
   return (
     <TouchableOpacity style={s.card} onPress={() => onPress(event)} activeOpacity={0.75}>
       <View style={s.cardTop}>
-        <Badge severity={event.severity} />
-        {event.is_false_alarm && (
-          <View style={s.falsePill}>
-            <Text style={s.falseText}>False alarm</Text>
-          </View>
-        )}
-        <Text style={s.time}>{timeAgo(event.timestamp)}</Text>
+        {event.status === 'false_alarm' && <View style={s.falsePill}><Text style={s.falseText}>False alarm</Text></View>}
+        <Text style={s.time}>{timeAgo(event.occurred_at)}</Text>
       </View>
       <Text style={s.eventType}>{EVENT_LABEL[event.type] || event.type}</Text>
-      <Text style={s.deviceName}>{event.device_name}</Text>
-      {event.notes ? <Text style={s.notes} numberOfLines={2}>{event.notes}</Text> : null}
+      <Text style={s.deviceName}>{event.camera_name}</Text>
     </TouchableOpacity>
   );
 }
 
 export default function AlertListScreen({ navigation, user, onLogout }) {
-  const [events,     setEvents]     = useState([]);
-  const [loading,    setLoading]    = useState(true);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error,      setError]      = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState(null);
+  const [nextPage, setNextPage] = useState(null);
+  const generation = useRef(0);
+  const morePending = useRef(false);
 
-  const load = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true); else setLoading(true);
+  const load = useCallback(async () => {
+    const current = ++generation.current;
+    morePending.current = false;
+    setLoadingMore(false);
+    setRefreshing(true);
     setError(null);
     try {
-      const data = await getEvents();
-      // Sort: critical/high first, then by time
-      data.sort((a, b) => {
-        const rank = { critical: 0, high: 1, medium: 2, low: 3 };
-        const r = (rank[a.severity] ?? 4) - (rank[b.severity] ?? 4);
-        if (r !== 0) return r;
-        return new Date(b.timestamp) - new Date(a.timestamp);
-      });
-      setEvents(data);
+      const data = await getEvents(1);
+      if (current !== generation.current) return;
+      setEvents(data.results);
+      setNextPage(data.next ? 2 : null);
     } catch (e) {
-      setError(e.message);
+      if (current === generation.current) setError(e.message);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (current === generation.current) { setLoading(false); setRefreshing(false); }
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => {
+    load();
+    return () => { generation.current += 1; };
+  }, [load]));
 
-  const unread = events.filter(e => !e.is_false_alarm).length;
+  const loadMore = async () => {
+    if (!nextPage || refreshing || morePending.current) return;
+    morePending.current = true;
+    setLoadingMore(true);
+    const current = generation.current;
+    try {
+      const data = await getEvents(nextPage);
+      if (current !== generation.current) return;
+      setEvents(previous => [...previous, ...data.results.filter(item => !previous.some(old => old.id === item.id))]);
+      setNextPage(data.next ? nextPage + 1 : null);
+      setError(null);
+    } catch (e) {
+      if (current === generation.current) setError(e.message);
+    } finally {
+      if (current === generation.current) { morePending.current = false; setLoadingMore(false); }
+    }
+  };
 
+  const active = events.filter(event => event.status === 'new').length;
   return (
     <SafeAreaView style={s.root}>
-      {/* Header */}
       <View style={s.header}>
-        <View>
-          <Text style={s.headerTitle}>Alerts</Text>
-          {unread > 0 && <Text style={s.headerSub}>{unread} active</Text>}
-        </View>
-        <View style={s.headerRight}>
-          <TouchableOpacity style={s.iconBtn} onPress={() => navigation.navigate('Settings', { user, onLogout })}>
-            <Text style={s.iconBtnText}>⚙</Text>
-          </TouchableOpacity>
-        </View>
+        <View><Text style={s.headerTitle}>Alerts</Text>{active > 0 && <Text style={s.headerSub}>{active} active</Text>}</View>
+        <TouchableOpacity style={s.iconBtn} onPress={() => navigation.navigate('Settings', { user, onLogout })}><Text style={s.iconBtnText}>Settings</Text></TouchableOpacity>
       </View>
-
-      {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator color={C.primary} size="large" />
-        </View>
-      ) : error ? (
-        <View style={s.center}>
-          <Text style={s.errorText}>{error}</Text>
-          <TouchableOpacity style={s.retryBtn} onPress={() => load()}>
-            <Text style={s.retryText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={events}
-          keyExtractor={e => e.id}
-          renderItem={({ item }) => (
-            <EventCard
-              event={item}
-              onPress={ev => navigation.navigate('AlertDetail', { eventId: ev.id })}
-            />
-          )}
+      {error && <TouchableOpacity onPress={load}><Text style={s.errorText}>{error} — tap to retry</Text></TouchableOpacity>}
+      {loading ? <View style={s.center}><ActivityIndicator color={C.primary} size="large" /></View> : (
+        <FlatList data={events} keyExtractor={event => String(event.id)}
+          renderItem={({ item }) => <EventCard event={item} onPress={event => navigation.navigate('AlertDetail', { eventId: event.id })} />}
           contentContainerStyle={s.list}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={C.primary} />
-          }
-          ListEmptyComponent={
-            <View style={s.center}>
-              <Text style={{ color: C.muted }}>No alerts</Text>
-            </View>
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={C.primary} />}
+          onEndReached={loadMore} onEndReachedThreshold={0.5}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={C.primary} /> : null}
+          ListEmptyComponent={!error ? <View style={s.center}><Text style={{ color: C.muted }}>No alerts</Text></View> : null}
         />
       )}
     </SafeAreaView>
