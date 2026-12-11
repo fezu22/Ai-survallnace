@@ -81,5 +81,5 @@ yarn-error.log
 __pycache__/
 .jest-cache/
 
-backend-js/.env
-backend-js/node_modules/
+backend/.env
+backend/node_modules/

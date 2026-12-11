@@ -11,12 +11,6 @@ services:
     ports:
       - "27017:27017"
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    volumes:
-      - redis_data:/data
-
   backend:
     build:
       context: ./backend
@@ -24,33 +18,12 @@ services:
     restart: unless-stopped
     depends_on:
       - mongo
-      - redis
     env_file:
       - ./backend/.env
-    environment:
-      MONGODB_URI: mongodb://mongo:27017/
-      REDIS_URL: redis://redis:6379/0
-    ports:
-      - "8000:8000"
-    command: >
-      sh -c "python manage.py migrate &&
-             python manage.py runserver 0.0.0.0:8000"
-
-  backend-js:
-    build:
-      context: ./backend-js
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    depends_on:
-      - mongo
-    env_file:
-      - ./backend-js/.env
     environment:
       MONGODB_URI: mongodb://mongo:27017/surveillance
     ports:
       - "3000:3000"
 
-
 volumes:
   mongo_data:
-  redis_data:

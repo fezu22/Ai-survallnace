@@ -1,7 +1,7 @@
-# backend-js/e2e.ps1
+﻿# backend/e2e.ps1
 # End-to-end test for the JS backend.
-# Usage: cd "D:\work\Apps\Ai Survillance\backend-js" ; .\e2e.ps1
-# Requires: backend-js/.env filled in, Python venv active (for mock_sender.py)
+# Usage: cd "D:\work\Apps\Ai Survillance\\backend" ; .\e2e.ps1
+# Requires: backend/.env filled in, Python venv active (for mock_sender.py)
 
 Set-StrictMode -Off
 $ErrorActionPreference = "Stop"
@@ -44,7 +44,7 @@ if (-not (Test-Path $pyExe)) { $pyExe = "python" }
 
 $env:BASE_URL = $BASE
 # DEVICE_KEY and CAMERA_ID must already be in .env or environment
-# Load them from backend-js/.env if present
+# Load them from backend/.env if present
 $envFile = "$JSDIR\.env"
 if (Test-Path $envFile) {
     Get-Content $envFile | Where-Object { $_ -match '^\s*[A-Z_]+=\S' -and $_ -notmatch '^\s*#' } | ForEach-Object {
@@ -91,12 +91,12 @@ if ($token) {
 }
 
 # ---------------------------------------------------------------------------
-# 4. Decrypt check — call /v1/edge/config and check rtsp_url is non-empty
+# 4. Decrypt check -- call /v1/edge/config and check rtsp_url is non-empty
 # ---------------------------------------------------------------------------
 Write-Host "`n[4] Decrypt check via /v1/edge/config ..." -ForegroundColor Cyan
 $deviceKey = $env:DEVICE_KEY
 if (-not $deviceKey) {
-    Write-Host "  DEVICE_KEY not set in .env — skipping decrypt check." -ForegroundColor Yellow
+    Write-Host "  DEVICE_KEY not set in .env -- skipping decrypt check." -ForegroundColor Yellow
 } else {
     try {
         $cfgResp = Invoke-RestMethod -Uri "$BASE/v1/edge/config" `

@@ -4,7 +4,7 @@ Mock event sender — posts random events to the AI edge API in the real format.
 Usage:
   set DEVICE_KEY=demo-device-key-abc123
   set CAMERA_ID=cam_front
-  set BASE_URL=http://127.0.0.1:8000
+  set BASE_URL=http://127.0.0.1:3000
   .venv\\Scripts\\python.exe ..\\mock\\mock_sender.py 20
 
 Arguments:
@@ -13,7 +13,7 @@ Arguments:
 import os, sys, uuid, random, datetime, json
 import urllib.request, urllib.error
 
-BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
+BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:3000")
 DEVICE_KEY = os.environ.get("DEVICE_KEY", "demo-device-key-abc123")
 CAMERA_ID = os.environ.get("CAMERA_ID", "cam_front")
 BRANCH_ID = os.environ.get("BRANCH_ID", "")  # set to actual MongoDB branch pk
