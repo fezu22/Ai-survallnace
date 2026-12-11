@@ -80,3 +80,6 @@ yarn-error.log
 .venv/
 __pycache__/
 .jest-cache/
+
+backend-js/.env
+backend-js/node_modules/

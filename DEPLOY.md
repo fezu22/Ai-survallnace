@@ -51,3 +51,53 @@ docker compose exec backend python manage.py setup_client --client-name "My Clie
 ## 12. Test the app
 
 Open `https://yourdomain.com/api/events` in your browser, using your own domain. A `401` response means the app is reachable and is asking for authentication.
+
+---
+
+## JavaScript Backend (backend-js)
+
+The Node.js/Express backend is an alternative to the Python backend. It connects to the same MongoDB, uses the same API contracts, and supports the same mobile app and AI service without changes.
+
+### Setup
+
+```sh
+cp backend-js/.env.example backend-js/.env
+# Fill in MONGODB_URI, JWT_SECRET, CAMERA_KEY_SECRET, R2_*, FIREBASE_CREDENTIALS_JSON
+```
+
+Generate a JWT secret:
+```sh
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+The same `CAMERA_KEY_SECRET` Fernet key from the Python backend works here too (compatible encryption).
+
+### Start
+
+```sh
+docker compose up -d backend-js
+```
+
+The service listens on port 3000. Update your Caddyfile to reverse proxy to `localhost:3000` instead of `localhost:8000` if switching to the JS backend.
+
+### Create first client
+
+```sh
+docker compose exec backend-js node scripts/setup_client.js \
+  --client-name "My Client" --branch-name "Main Branch" \
+  --branch-address "Lahore" --branch-tz "Asia/Karachi" \
+  --camera-key "camera-1" --camera-name "Front Camera" \
+  --rtsp-url "rtsp://user:pass@camera/stream"
+```
+
+### Run tests
+
+```sh
+cd backend-js && npm test
+```
+
+### Cleanup clips (cron, daily)
+
+```sh
+docker compose exec backend-js node scripts/cleanup_clips.js
+```

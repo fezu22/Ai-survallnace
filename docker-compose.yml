@@ -36,6 +36,21 @@ services:
       sh -c "python manage.py migrate &&
              python manage.py runserver 0.0.0.0:8000"
 
+  backend-js:
+    build:
+      context: ./backend-js
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    env_file:
+      - ./backend-js/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/surveillance
+    ports:
+      - "3000:3000"
+
+
 volumes:
   mongo_data:
   redis_data:
