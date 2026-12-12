@@ -1,13 +1,12 @@
--- AI Surveillance System: database structure (PostgreSQL 14 or newer)
--- MVP version. Shared reference for the backend developer and the AI developer.
+-- Historical PostgreSQL schema reference; the active backend uses Node.js and MongoDB.
+-- Not used by the active backend. MongoDB models: backend/src/models/index.js.
 --
 -- Who touches what:
---   * ONLY the Django backend connects to this database.
+--   * The Node.js backend connects to MongoDB, not this PostgreSQL schema.
 --   * The AI service never connects to it. It uses the AI API (/v1/edge/...).
 --     The comments "API:" below show which API field matches which column.
 --   * Times are stored in UTC (timestamptz). Convert to branches.timezone when showing.
---   * Django: create these as models with the same names (set db_table), or run this file
---     on an empty database and use unmanaged models. Do not do both.
+--   * This file is a historical reference; do not run it for the current backend.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- gen_random_uuid()
 
@@ -43,7 +42,7 @@ CREATE TABLE users (
     client_id       uuid REFERENCES clients(id),          -- NULL for super_admin only
     email           text        NOT NULL UNIQUE,
     name            text        NOT NULL,
-    password_hash   text        NOT NULL,                 -- Django hashes it; never store plain text
+    password_hash   text        NOT NULL,                 -- Legacy password hash compatibility; never store plain text
     role            text        NOT NULL CHECK (role IN ('super_admin', 'owner', 'manager')),
     is_active       boolean     NOT NULL DEFAULT true,
     last_login      timestamptz,

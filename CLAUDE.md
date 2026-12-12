@@ -8,7 +8,7 @@ Start 10 Dec 2026, delivery 7 Jan 2027. Read `docs/SPEC.md`, `docs/AI_API.md` an
 
 - Backend: Node.js + Express + Mongoose (MongoDB)
 - Database: MongoDB (Atlas Free to start; Docker on the laptop). Collections defined in `backend/src/models/index.js`.
-- Mobile: React Native CLI (bare, NOT Expo) + TypeScript, Android first
+- Mobile: React Native CLI (bare, NOT Expo) + JavaScript, Android first
 - Files: S3-compatible storage (Cloudflare R2), private bucket, signed links that expire in 15 minutes
 - Login: JWT (jsonwebtoken). Django pbkdf2_sha256 passwords are verified for existing users.
 - Push: Firebase Cloud Messaging (firebase-admin)
@@ -19,8 +19,8 @@ Start 10 Dec 2026, delivery 7 Jan 2027. Read `docs/SPEC.md`, `docs/AI_API.md` an
 
 ```
 /backend    Node.js/Express app (src/, scripts/, tests/)
-/mobile     React Native CLI app
-/mock       mock_sender.py: posts fake events in the real format
+/src, App.js, android, ios    React Native CLI app
+/mock       mock_sender.js: posts fake events in the real format
 /docs       SPEC.md, AI_API.md, DATABASE.md
 CLAUDE.md
 ```
@@ -63,6 +63,6 @@ CLAUDE.md
 docker compose up -d mongo
 cd backend && npm start
 cd backend && npm test
-BASE_URL=http://127.0.0.1:3000 DEVICE_KEY=<key> python mock/mock_sender.py 20
-cd mobile/SurveillanceApp && npx react-native start    # then: npx react-native run-android
+BASE_URL=http://127.0.0.1:3000 DEVICE_KEY=<key> node mock/mock_sender.js 20
+npx react-native start    # then: npx react-native run-android
 ```

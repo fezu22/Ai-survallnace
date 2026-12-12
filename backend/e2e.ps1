@@ -1,7 +1,7 @@
 ﻿# backend/e2e.ps1
 # End-to-end test for the JS backend.
 # Usage: cd "D:\work\Apps\Ai Survillance\backend" ; .\e2e.ps1
-# Requires: backend/.env filled in, Python in PATH (for mock_sender.py)
+# Requires: backend/.env filled in and Node.js in PATH
 
 Set-StrictMode -Off
 $ErrorActionPreference = "Stop"
@@ -40,10 +40,9 @@ if (-not $ready) { Write-Host "Server did not start in time." -ForegroundColor R
 Write-Host "  Server up (PID $($server.Id))." -ForegroundColor Green
 
 # ---------------------------------------------------------------------------
-# 2. Send 3 mock events via mock_sender.py
+# 2. Send 3 mock events via mock_sender.js
 # ---------------------------------------------------------------------------
 Write-Host "`n[2] Sending 3 mock events to JS backend ..." -ForegroundColor Cyan
-$pyExe = "py"
 
 $env:BASE_URL = $BASE
 # DEVICE_KEY and CAMERA_ID must already be in .env or environment
@@ -58,9 +57,9 @@ if (Test-Path $envFile) {
     }
 }
 
-& $pyExe "$ROOT\mock\mock_sender.py" 3
+& $nodeExe "$ROOT\mock\mock_sender.js" 3
 if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne $null) {
-    Write-Host "mock_sender.py failed (exit $LASTEXITCODE)" -ForegroundColor Red
+    Write-Host "mock_sender.js failed (exit $LASTEXITCODE)" -ForegroundColor Red
 }
 
 # ---------------------------------------------------------------------------

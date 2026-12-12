@@ -13,10 +13,9 @@ Clone this repository onto the VPS and open its folder. Run `cp backend/.env.exa
 Generate a Fernet key and put the result in `CAMERA_KEY_SECRET` in `backend/.env`:
 
 ```sh
-node -e "const c=require('crypto'); console.log(c.randomBytes(32).toString('base64'))"
+node -e "const c=require('crypto'); console.log(c.randomBytes(32).toString('base64url') + '=')"
 ```
 
-Or use Python if available: `python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'`
 
 ## 4. Generate the JWT secret
 

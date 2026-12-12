@@ -64,7 +64,7 @@ export default function SettingsScreen({ route, navigation }) {
 
         {/* API */}
         <Section title="API">
-          <Row label="Mode" value={USE_MOCK ? 'Mock (offline)' : 'Live Django API'} />
+          <Row label="Mode" value={USE_MOCK ? 'Mock (offline)' : 'Live Node.js API'} />
           <Row label="Base URL" value={API_BASE_URL || 'Not configured'} />
         </Section>
 
