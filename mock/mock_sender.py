@@ -36,7 +36,12 @@ def post(path, body):
         with urllib.request.urlopen(req, timeout=10) as resp:
             return resp.status, json.loads(resp.read())
     except urllib.error.HTTPError as e:
-        return e.code, {}
+        try:
+            response = json.loads(e.read())
+            detail = response.get("error", response.get("detail", "Request failed"))
+            return e.code, {"error": detail} if isinstance(detail, str) else {"error": "Request failed"}
+        except (ValueError, UnicodeDecodeError):
+            return e.code, {"error": "Request failed"}
 
 
 def _get_branch_id():
@@ -51,9 +56,12 @@ def _get_branch_id():
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read())
-            return data.get("branch_id", "demo")
-    except Exception:
-        return "demo"
+            branch_id = data.get("branch_id")
+            if not branch_id:
+                raise RuntimeError("Config response has no branch_id")
+            return branch_id
+    except (urllib.error.URLError, ValueError) as exc:
+        raise RuntimeError("Unable to load edge config; check the backend and device key") from exc
 
 
 _branch_id_cache = None
@@ -87,10 +95,14 @@ def main():
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 5
     print(f"Sending {count} mock events to {BASE_URL} …")
     for i in range(count):
-        (status, body), eid = send_event()
+        try:
+            (status, body), eid = send_event()
+        except RuntimeError as exc:
+            print(f"  Config failed: {exc}")
+            return 1
         print(f"  [{i+1:3d}] {status}  event_id={eid[:8]}…  {body}")
     print("Done.")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

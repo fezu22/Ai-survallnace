@@ -127,7 +127,7 @@ describe('app API', () => {
   test('devices creates push token', async () => {
     const user = await makeUser(await makeClient(), 'owner');
     await request(app).post('/api/devices').set('Authorization', auth(user)).send({ token: 'test-token', platform: 'android' }).expect(201);
-    expect(await PushToken.findOne({ token: 'test-token', user: user._id, platform: 'android' })).not.toBeNull();
+    expect(await PushToken.findOne({ token: 'test-token', user_id: user._id, platform: 'android' })).not.toBeNull();
   });
   test('me requires a token', async () => {
     await request(app).get('/api/me').expect(401);

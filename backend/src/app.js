@@ -22,8 +22,7 @@ if (require.main === module) {
     console.error('MongoDB connection error: MONGODB_URI is required');
     process.exitCode = 1;
   } else {
-    const hasDatabase = /^mongodb(?:\+srv)?:\/\/[^/?]+\/[^?]+/.test(uri);
-    mongoose.connect(uri, hasDatabase ? {} : { dbName: 'surveillance' })
+    mongoose.connect(uri, { dbName: process.env.MONGODB_DB || 'surveillance' })
       .then(() => {
         console.log('MongoDB connected');
         app.listen(process.env.PORT || 3000, () => {

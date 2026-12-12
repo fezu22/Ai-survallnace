@@ -23,6 +23,9 @@ function encryptRtsp(plaintext) {
 }
 
 function decryptRtsp(fernetToken) {
+  // Older demo records have no camera URL; do not treat their marker as ciphertext.
+  if (fernetToken === 'ENCRYPTED_PLACEHOLDER') return null;
+  if (typeof fernetToken === 'string' && fernetToken.startsWith('rtsp://')) return fernetToken;
   const key = getKey();
   if (!key) return fernetToken;
   if (typeof fernetToken !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(fernetToken)) throw new Error('Invalid Fernet token');

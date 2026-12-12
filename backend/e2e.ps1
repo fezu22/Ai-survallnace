@@ -1,7 +1,7 @@
 ﻿# backend/e2e.ps1
 # End-to-end test for the JS backend.
-# Usage: cd "D:\work\Apps\Ai Survillance\\backend" ; .\e2e.ps1
-# Requires: backend/.env filled in, Python venv active (for mock_sender.py)
+# Usage: cd "D:\work\Apps\Ai Survillance\backend" ; .\e2e.ps1
+# Requires: backend/.env filled in, Python in PATH (for mock_sender.py)
 
 Set-StrictMode -Off
 $ErrorActionPreference = "Stop"
@@ -16,8 +16,12 @@ $BASE   = "http://127.0.0.1:$PORT"
 # ---------------------------------------------------------------------------
 Write-Host "`n[1] Starting JS backend on port $PORT ..." -ForegroundColor Cyan
 $env:PORT = $PORT
-$server = Start-Process -FilePath "node" -ArgumentList "src/app.js" `
-    -WorkingDirectory $JSDIR -PassThru -WindowStyle Hidden
+$nodeExe = (Get-Command node -ErrorAction Stop).Source
+$logOut  = [System.IO.Path]::GetTempFileName()
+$logErr  = [System.IO.Path]::GetTempFileName()
+$server  = Start-Process -FilePath $nodeExe -ArgumentList "src/app.js" `
+    -WorkingDirectory $JSDIR -PassThru -WindowStyle Hidden `
+    -RedirectStandardOutput $logOut -RedirectStandardError $logErr
 
 # Wait up to 10 s for the server to be ready
 $ready = $false
@@ -39,8 +43,7 @@ Write-Host "  Server up (PID $($server.Id))." -ForegroundColor Green
 # 2. Send 3 mock events via mock_sender.py
 # ---------------------------------------------------------------------------
 Write-Host "`n[2] Sending 3 mock events to JS backend ..." -ForegroundColor Cyan
-$pyExe = "$ROOT\backend\.venv\Scripts\python.exe"
-if (-not (Test-Path $pyExe)) { $pyExe = "python" }
+$pyExe = "py"
 
 $env:BASE_URL = $BASE
 # DEVICE_KEY and CAMERA_ID must already be in .env or environment
@@ -70,7 +73,7 @@ try {
     $loginResp = Invoke-RestMethod -Uri "$BASE/api/auth/login" -Method POST `
         -ContentType "application/json" -Body $loginBody
     $token = $loginResp.access
-    Write-Host "  Login OK. Token: $($token.Substring(0,20))..." -ForegroundColor Green
+    Write-Host "  Login OK." -ForegroundColor Green
 } catch {
     Write-Host "  Login FAILED: $_" -ForegroundColor Red
     $token = $null
@@ -104,6 +107,8 @@ if (-not $deviceKey) {
         $cam = $cfgResp.cameras | Select-Object -First 1
         if ($cam -and $cam.rtsp_url -and $cam.rtsp_url.Length -gt 0) {
             Write-Host "  decrypt OK (rtsp_url present, not shown)" -ForegroundColor Green
+        } elseif ($cam -and $cam.PSObject.Properties["rtsp_url"] -and $null -eq $cam.rtsp_url) {
+            Write-Host "  SKIP: no camera URL configured" -ForegroundColor Yellow
         } else {
             Write-Host "  decrypt FAIL (rtsp_url empty or missing)" -ForegroundColor Red
         }

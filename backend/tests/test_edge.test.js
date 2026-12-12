@@ -29,7 +29,7 @@ test('same event ID twice creates one event and one clip', async () => {
   await request(app).post('/v1/edge/events').set('Authorization', auth(rawKey)).send(data).expect(200);
   const events = await Event.find({ event_id: data.event_id });
   expect(events).toHaveLength(1);
-  expect(await Clip.countDocuments({ event: events[0]._id })).toBe(1);
+  expect(await Clip.countDocuments({ event_id: events[0]._id })).toBe(1);
 });
 
 test('wrong key returns 401', async () => {
@@ -62,7 +62,7 @@ test('duplicate event from another branch returns conflict', async () => {
   await makeCamera(b);
   const { rawKey } = await makeDeviceKey(b);
   await request(app).post('/v1/edge/events').set('Authorization', auth(rawKey)).send(payload('cam_1', b, event.event_id)).expect(409);
-  expect(await Clip.countDocuments({ event: event._id })).toBe(0);
+  expect(await Clip.countDocuments({ event_id: event._id })).toBe(0);
 });
 
 test('config includes RTSP URL when camera secret is unset', async () => {
@@ -114,13 +114,33 @@ test('feedback returns false alarms since the requested date for this branch', a
   const negative = await makeEvent(branch, camera);
   const otherEvent = await makeEvent(other, await makeCamera(other));
   await Feedback.create([
-    { event: recent, user, is_false_alarm: true, created_at: new Date('2026-12-11T00:00:00Z') },
-    { event: old, user, is_false_alarm: true, created_at: new Date('2026-12-09T00:00:00Z') },
-    { event: negative, user, is_false_alarm: false, created_at: new Date('2026-12-11T00:00:00Z') },
-    { event: otherEvent, user, is_false_alarm: true, created_at: new Date('2026-12-11T00:00:00Z') },
+    { event_id: recent, user_id: user, is_false_alarm: true, created_at: new Date('2026-12-11T00:00:00Z') },
+    { event_id: old, user_id: user, is_false_alarm: true, created_at: new Date('2026-12-09T00:00:00Z') },
+    { event_id: negative, user_id: user, is_false_alarm: false, created_at: new Date('2026-12-11T00:00:00Z') },
+    { event_id: otherEvent, user_id: user, is_false_alarm: true, created_at: new Date('2026-12-11T00:00:00Z') },
   ]);
   const { rawKey } = await makeDeviceKey(branch);
   const res = await request(app).get('/v1/edge/feedback').query({ since: '2026-12-10T00:00:00Z' })
     .set('Authorization', auth(rawKey)).expect(200);
   expect(res.body.results).toEqual([{ event_id: recent.event_id, is_false_alarm: true, at: '2026-12-11T00:00:00.000Z' }]);
+});
+
+
+test('config handles an unavailable legacy camera URL without failing', async () => {
+  const branch = await makeBranch(await makeClient());
+  const camera = await makeCamera(branch);
+  camera.rtsp_url_encrypted = 'ENCRYPTED_PLACEHOLDER';
+  await camera.save();
+  const { rawKey } = await makeDeviceKey(branch);
+  const res = await request(app).get('/v1/edge/config').set('Authorization', auth(rawKey)).expect(200);
+  expect(res.body.cameras[0].rtsp_url).toBeNull();
+});
+
+test('invalid branch storage key explains the rejected field', async () => {
+  const branch = await makeBranch(await makeClient());
+  await makeCamera(branch);
+  const { rawKey } = await makeDeviceKey(branch);
+  const data = { ...payload('cam_1', branch), clip_key: 'uploads/wrong/test.mp4' };
+  const res = await request(app).post('/v1/edge/events').set('Authorization', auth(rawKey)).send(data).expect(400);
+  expect(res.body.error).toBe('clip_key must belong to the device branch.');
 });

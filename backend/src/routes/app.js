@@ -12,8 +12,8 @@ const signToken = (userId, expiresIn) => jwt.sign({ sub: String(userId) }, proce
 
 async function branchIdsFor(user) {
   if (user.role === 'super_admin') return Branch.find({}).distinct('_id');
-  if (user.role === 'owner') return Branch.find({ client: user.client }).distinct('_id');
-  if (user.role === 'manager') return UserBranch.find({ user: user._id }).distinct('branch');
+  if (user.role === 'owner') return Branch.find({ client_id: user.client_id }).distinct('_id');
+  if (user.role === 'manager') return UserBranch.find({ user_id: user._id }).distinct('branch_id');
   return [];
 }
 
@@ -25,8 +25,8 @@ async function serializeEvent(event, clip) {
   ]);
   return {
     id: event.event_id, type: event.type,
-    camera_name: event.camera ? event.camera.name : null,
-    branch_name: event.branch ? event.branch.name : null,
+    camera_name: event.camera_id ? event.camera_id.name : null,
+    branch_name: event.branch_id ? event.branch_id.name : null,
     occurred_at: event.occurred_at, confidence: event.confidence, status: event.status,
     duration_s: available ? clip.duration_s : null, clip_url: clipUrl, thumb_url: thumbUrl,
   };
@@ -34,12 +34,12 @@ async function serializeEvent(event, clip) {
 
 async function scopedEvent(req) {
   const branchIds = await branchIdsFor(req.user);
-  return Event.findOne({ event_id: req.params.event_id, branch: { $in: branchIds } })
-    .populate('camera').populate('branch');
+  return Event.findOne({ event_id: req.params.event_id, branch_id: { $in: branchIds } })
+    .populate('camera_id').populate('branch_id');
 }
 
 async function eventResponse(event) {
-  const clip = await Clip.findOne({ event: event._id });
+  const clip = await Clip.findOne({ event_id: event._id });
   return serializeEvent(event, clip);
 }
 
@@ -77,13 +77,13 @@ router.get('/events', jwtAuth, asyncRoute(async (req, res) => {
     return res.status(400).json({ detail: 'Invalid page' });
   }
   const page = Number(rawPage);
-  const filter = { branch: { $in: await branchIdsFor(req.user) } };
+  const filter = { branch_id: { $in: await branchIdsFor(req.user) } };
   const [count, events] = await Promise.all([
     Event.countDocuments(filter),
-    Event.find(filter).populate('camera').populate('branch').sort({ occurred_at: -1 }).skip((page - 1) * 20).limit(20),
+    Event.find(filter).populate('camera_id').populate('branch_id').sort({ occurred_at: -1 }).skip((page - 1) * 20).limit(20),
   ]);
-  const clips = await Clip.find({ event: { $in: events.map((event) => event._id) } });
-  const clipsByEvent = new Map(clips.map((clip) => [String(clip.event), clip]));
+  const clips = await Clip.find({ event_id: { $in: events.map((event) => event._id) } });
+  const clipsByEvent = new Map(clips.map((clip) => [String(clip.event_id), clip]));
   const results = await Promise.all(events.map((event) => serializeEvent(event, clipsByEvent.get(String(event._id)))));
   return res.json({ count, next: page * 20 < count ? page + 1 : null, previous: page > 1 ? page - 1 : null, results });
 }));
@@ -100,10 +100,10 @@ async function updateFalseAlarm(req, res, isFalseAlarm) {
   event.status = isFalseAlarm ? 'false_alarm' : 'new';
   await event.save();
   if (isFalseAlarm) {
-    await Feedback.findOneAndUpdate({ event: event._id, user: req.user._id },
+    await Feedback.findOneAndUpdate({ event_id: event._id, user_id: req.user._id },
       { $set: { is_false_alarm: true } }, { upsert: true, new: true, runValidators: true });
   } else {
-    await Feedback.deleteOne({ event: event._id, user: req.user._id });
+    await Feedback.deleteOne({ event_id: event._id, user_id: req.user._id });
   }
   return res.json(await eventResponse(event));
 }
@@ -115,7 +115,7 @@ router.post('/devices', jwtAuth, asyncRoute(async (req, res) => {
   if (typeof token !== 'string' || !token || token.length > 400 || !['android', 'ios'].includes(platform)) {
     return res.status(400).json({ detail: 'Invalid token or platform' });
   }
-  await PushToken.findOneAndUpdate({ token }, { $set: { user: req.user._id, platform } },
+  await PushToken.findOneAndUpdate({ token }, { $set: { user_id: req.user._id, platform } },
     { upsert: true, new: true, runValidators: true });
   return res.status(201).json({ token, platform });
 }));

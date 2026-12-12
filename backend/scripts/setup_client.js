@@ -33,13 +33,13 @@ async function main() {
   if (encryptedUrl === args['rtsp-url']) throw new Error('RTSP encryption is unavailable');
 
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGODB_URI, { dbName: process.env.MONGODB_DB || 'surveillance' });
     const client = await Client.findOneAndUpdate(
       { name: args['client-name'] }, { $setOnInsert: { name: args['client-name'] } },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
     );
     const result = await Branch.findOneAndUpdate(
-      { client: client._id, name: args['branch-name'] },
+      { client_id: client._id, name: args['branch-name'] },
       { $setOnInsert: { address: args['branch-address'], timezone: args['branch-tz'] } },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true, includeResultMetadata: true },
     );
@@ -48,9 +48,9 @@ async function main() {
       return;
     }
     const branch = result.value;
-    await Camera.create({ branch: branch._id, camera_key: args['camera-key'], name: args['camera-name'], rtsp_url_encrypted: encryptedUrl });
+    await Camera.create({ branch_id: branch._id, camera_key: args['camera-key'], name: args['camera-name'], rtsp_url_encrypted: encryptedUrl });
     const rawKey = crypto.randomBytes(32).toString('hex');
-    await DeviceKey.create({ branch: branch._id, name: args['camera-name'], key_hash: crypto.createHash('sha256').update(rawKey).digest('hex') });
+    await DeviceKey.create({ branch_id: branch._id, name: args['camera-name'], key_hash: crypto.createHash('sha256').update(rawKey).digest('hex') });
     console.log('SAVE THIS KEY — it will not be shown again');
     console.log(rawKey);
   } finally {

@@ -9,8 +9,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is required');
 
   try {
-    const hasDatabase = /^mongodb(?:\+srv)?:\/\/[^/?]+\/[^?]+/.test(uri);
-    await mongoose.connect(uri, hasDatabase ? {} : { dbName: 'surveillance' });
+    await mongoose.connect(uri, { dbName: process.env.MONGODB_DB || 'surveillance' });
     const now = new Date();
     const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const result = await Clip.updateMany(
